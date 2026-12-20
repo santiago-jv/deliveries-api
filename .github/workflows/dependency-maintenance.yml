@@ -1,0 +1,26 @@
+name: Dependency maintenance
+on:
+  push:
+    branches: [maintenance/security-check-20261220]
+    paths: ['.github/workflows/dependency-maintenance.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Review dependency versions
+        shell: bash
+        run: |
+          set -eu
+          sed -i -e 's/<version>2.6.[27]<\/version>/<version>2.7.18<\/version>/g' -e 's/<version>8.0.29<\/version>/<version>8.0.33<\/version>/g' pom.xml
+          if grep -q '<artifactId>postgresql</artifactId>' pom.xml; then
+            sed -i '/<java.version>/i\        <postgresql.version>42.7.10</postgresql.version>' pom.xml
+          fi
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          mvn -q -B -DskipTests test-compile
+          echo "RESULT test compilation passed"
